@@ -5,7 +5,11 @@
       "name": "Run TypePaste",
       "type": "extensionHost",
       "request": "launch",
-      "args": ["--extensionDevelopmentPath=${workspaceFolder}"]
+      "args": [
+        "--extensionDevelopmentPath=${workspaceFolder}",
+        "--disable-extensions",
+        "--new-window"
+      ]
     },
     {
       "name": "Test TypePaste",

@@ -3,6 +3,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 const nativePaste = 'editor.action.clipboardPasteAction';
+const keyboardRows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 
 function activate(context) {
   let activeRun;
@@ -20,6 +21,9 @@ function activate(context) {
     status,
     new vscode.Disposable(stop),
     vscode.commands.registerCommand('typepaste.cancel', stop),
+    vscode.commands.registerCommand('typepaste.openSettings', () =>
+      vscode.commands.executeCommand('workbench.action.openSettings', '@ext:typepaste-local.typepaste')
+    ),
     vscode.commands.registerCommand('typepaste.pasteNormally', async () => {
       const running = activeRun;
       stop();
@@ -69,6 +73,8 @@ function activate(context) {
       const config = vscode.workspace.getConfiguration('typepaste', document);
       const speed = config.get('charactersPerSecond', 20);
       const variation = config.get('timingVariation', 0.45);
+      const typoRate = config.get('typoRate', 3);
+      const hesitationRate = config.get('hesitationRate', 12);
       const threshold = config.get('instantPasteThreshold', 1200);
       const eol = document.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n';
       const value = clipboard.replace(/\r\n|\r|\n/g, eol);
@@ -79,7 +85,7 @@ function activate(context) {
       }
       if (document.version !== version || !sameSelections(selections, editor.selections)) return;
 
-      await insertText(editor, selections, value, instant, speed, variation, signal);
+      await insertText(editor, selections, value, { instant, speed, variation, typoRate, hesitationRate, signal });
     } catch (error) {
       if (error.name !== 'AbortError') {
         vscode.window.showWarningMessage(`TypePaste stopped. ${error.message}`);
@@ -108,7 +114,8 @@ function exceedsThreshold(value, threshold) {
   return false;
 }
 
-async function insertText(editor, selections, value, instant, speed, variation, signal) {
+async function insertText(editor, selections, value, options) {
+  const { instant, speed, variation, typoRate, hesitationRate, signal } = options;
   const { document } = editor;
   const targets = selections.map((range, index) => ({ range, index }))
     .sort((a, b) => a.range.start.compareTo(b.range.start) || a.range.end.compareTo(b.range.end));
@@ -116,59 +123,108 @@ async function insertText(editor, selections, value, instant, speed, variation, 
   let consumed = 0;
   let version = document.version;
   let undoOpen = false;
+  let pendingTypo;
+
+  async function editTargets(text, last) {
+    if (document.isClosed || document.version !== version) return false;
+    // Earlier replacements shift the offsets of the later cursors.
+    let shift = 0;
+    const offsets = targets.map(({ range }) => {
+      const start = document.offsetAt(range.start);
+      const end = document.offsetAt(range.end);
+      const cursor = start + shift + text.length;
+      shift += text.length - (end - start);
+      return cursor;
+    });
+    const applied = await editor.edit(edit => {
+      for (const { range } of targets) edit.replace(range, text);
+    }, { undoStopBefore: !undoOpen, undoStopAfter: last });
+    if (!applied) return false;
+
+    undoOpen = !last;
+    if (document.version > version + 1) return false;
+    version = document.version;
+    if (document.isClosed) return false;
+
+    const cursors = [];
+    targets.forEach((target, index) => {
+      const position = document.positionAt(offsets[index]);
+      target.range = cursors[target.index] = new vscode.Selection(position, position);
+    });
+    if (!signal.aborted) {
+      editor.selections = cursors;
+      editor.revealRange(cursors[0]);
+    }
+    return true;
+  }
 
   try {
     for (const { segment } of parts) {
       if (signal.aborted || document.isClosed || document.version !== version) break;
 
-      // Earlier replacements shift the offsets of the later cursors.
-      let shift = 0;
-      const offsets = targets.map(({ range }) => {
-        const start = document.offsetAt(range.start);
-        const end = document.offsetAt(range.end);
-        const cursor = start + shift + segment.length;
-        shift += segment.length - (end - start);
-        return cursor;
-      });
-      const last = consumed + segment.length === value.length;
-      const applied = await editor.edit(edit => {
-        for (const { range } of targets) edit.replace(range, segment);
-      }, { undoStopBefore: consumed === 0, undoStopAfter: last });
-      if (!applied) break;
+      const typo = !instant && consumed > 0 && Math.random() * 100 < typoRate
+        ? nearbyLetter(segment) : undefined;
+      if (typo) {
+        if (!await editTargets(typo, false)) break;
+        pendingTypo = targets.map(({ range }) => new vscode.Range(
+          range.start.translate(0, -typo.length), range.start
+        ));
+        await delay(randomBetween(180, 420), undefined, { signal });
+        if (signal.aborted) break;
+        targets.forEach((target, index) => { target.range = pendingTypo[index]; });
+        if (!await editTargets('', false)) break;
+        pendingTypo = undefined;
+        if (signal.aborted) break;
+        await delay(randomBetween(45, 120), undefined, { signal });
+        if (signal.aborted) break;
+      }
 
-      undoOpen = !last;
       consumed += segment.length;
-      if (document.version > version + 1) break;
-      version = document.version;
-      if (signal.aborted || document.isClosed) break;
-
-      const cursors = [];
-      targets.forEach((target, index) => {
-        const position = document.positionAt(offsets[index]);
-        target.range = cursors[target.index] = new vscode.Selection(position, position);
-      });
-      editor.selections = cursors;
-      editor.revealRange(cursors[0]);
-      if (!last) await delay(typingDelay(segment, speed, variation), undefined, { signal });
+      const last = consumed === value.length;
+      if (!await editTargets(segment, last)) break;
+      if (!last && !signal.aborted) {
+        await delay(typingDelay(segment, speed, variation, hesitationRate), undefined, { signal });
+      }
     }
   } finally {
     if (undoOpen && !document.isClosed && document.version === version) {
-      // Send a no-op edit to close the undo group after cancellation.
-      await editor.edit(edit => edit.insert(editor.selection.active, ''), {
-        undoStopBefore: false,
-        undoStopAfter: true
-      });
+      if (pendingTypo) {
+        targets.forEach((target, index) => { target.range = pendingTypo[index]; });
+        await editTargets('', true);
+      } else {
+        // Send a no-op edit to close the undo group after cancellation.
+        await editor.edit(edit => edit.insert(editor.selection.active, ''), {
+          undoStopBefore: false,
+          undoStopAfter: true
+        });
+      }
     }
   }
 }
 
-function typingDelay(segment, speed, variation) {
+function nearbyLetter(letter) {
+  if (!/^[a-z]$/i.test(letter)) return undefined;
+  const lower = letter.toLowerCase();
+  const row = keyboardRows.find(keys => keys.includes(lower));
+  const index = row.indexOf(lower);
+  const neighbors = [row[index - 1], row[index + 1]].filter(Boolean);
+  const replacement = neighbors[Math.floor(Math.random() * neighbors.length)];
+  return letter === lower ? replacement : replacement.toUpperCase();
+}
+
+function randomBetween(min, max) {
+  return min + Math.floor(Math.random() * (max - min + 1));
+}
+
+function typingDelay(segment, speed, variation, hesitationRate) {
   const rhythm = 1 + (Math.random() * 2 - 1) * variation;
   let pause = 0;
   if (segment.includes('\n')) pause = 3.5;
   else if (/[.!?,:;]/.test(segment)) pause = 1.75;
   else if (/\s/.test(segment)) pause = 0.75;
-  return Math.max(1, Math.round((rhythm + pause * variation) * 1000 / speed));
+  const hesitation = /\s/.test(segment) && Math.random() * 100 < hesitationRate
+    ? randomBetween(200, 650) : 0;
+  return Math.max(1, Math.round((rhythm + pause * variation) * 1000 / speed) + hesitation);
 }
 
 module.exports = { activate };

@@ -2,7 +2,7 @@
   "name": "typepaste",
   "displayName": "TypePaste",
   "description": "Paste clipboard text with a natural typing rhythm.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "typepaste-local",
   "engines": { "vscode": "^1.90.0" },
   "categories": ["Other"],
@@ -12,7 +12,8 @@
     "commands": [
       { "command": "typepaste.paste", "title": "Paste as Human Typing", "category": "TypePaste" },
       { "command": "typepaste.cancel", "title": "Stop Typing", "category": "TypePaste", "enablement": "typepaste.running" },
-      { "command": "typepaste.pasteNormally", "title": "Paste Normally", "category": "TypePaste" }
+      { "command": "typepaste.pasteNormally", "title": "Paste Normally", "category": "TypePaste" },
+      { "command": "typepaste.openSettings", "title": "Open Settings", "category": "TypePaste" }
     ],
     "keybindings": [
       {
@@ -53,7 +54,21 @@
           "default": 0.45,
           "minimum": 0,
           "maximum": 1,
-          "description": "Amount of timing variation and extra pause after spaces, punctuation, and line breaks. Set to 0 for a steady pace."
+          "description": "Amount of timing variation and regular pauses after spaces, punctuation, and line breaks. Set this and Hesitation Rate to 0 for steady timing between keystrokes."
+        },
+        "typepaste.typoRate": {
+          "type": "number",
+          "default": 3,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Percentage chance of a nearby-key typo on an eligible English letter. TypePaste pauses, backspaces, and types the correct letter. Set to 0 to disable typos."
+        },
+        "typepaste.hesitationRate": {
+          "type": "number",
+          "default": 12,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Percentage chance of an extra 200–650 ms pause after a space, tab, or line break. Set to 0 to disable extra pauses."
         },
         "typepaste.instantPasteThreshold": {
           "type": "integer",

@@ -75,6 +75,48 @@ async function run() {
       await vscode.commands.executeCommand('undo');
       assert.equal(cell.document.getText(), '');
     }
+
+    const config = vscode.workspace.getConfiguration('typepaste');
+    assert.equal(config.inspect('typoRate').defaultValue, 3);
+    assert.equal(config.inspect('hesitationRate').defaultValue, 12);
+    const global = vscode.ConfigurationTarget.Global;
+    const oldTypoRate = config.inspect('typoRate').globalValue;
+    const oldHesitationRate = config.inspect('hesitationRate').globalValue;
+    const demo = await vscode.workspace.openTextDocument({ content: '' });
+    await vscode.window.showTextDocument(demo);
+    const changes = [];
+    const listener = vscode.workspace.onDidChangeTextDocument(event => {
+      if (event.document === demo) changes.push({ text: demo.getText(), time: Date.now() });
+    });
+    try {
+      await config.update('typoRate', 100, global);
+      await config.update('hesitationRate', 100, global);
+      await copy('A B');
+      await vscode.commands.executeCommand(paste);
+      const [first, space, mistake, backspace, corrected] = changes.map(change => change.text);
+      assert.equal(changes.length, 5);
+      assert.deepEqual([first, space, backspace, corrected], ['A', 'A ', 'A ', 'A B']);
+      assert.match(mistake, /^A [VN]$/);
+      assert.ok(changes[2].time - changes[1].time >= 185, 'Expected a hesitation after the space');
+      await vscode.commands.executeCommand('undo');
+      assert.equal(demo.getText(), '');
+
+      changes.length = 0;
+      await copy('AB');
+      const correcting = vscode.commands.executeCommand(paste);
+      await waitFor(() => /^A[VN]$/.test(demo.getText()), 'Expected a visible typo');
+      await vscode.commands.executeCommand('typepaste.cancel');
+      await correcting;
+      assert.equal(demo.getText(), 'A');
+      await vscode.commands.executeCommand('undo');
+      assert.equal(demo.getText(), '');
+    } finally {
+      listener.dispose();
+      await config.update('typoRate', oldTypoRate, global);
+      await config.update('hesitationRate', oldHesitationRate, global);
+    }
+    await vscode.commands.executeCommand('typepaste.openSettings');
+    console.log('TypePaste smoke tests passed');
   } finally {
     if (await vscode.env.clipboard.readText() === testClipboard) {
       await vscode.env.clipboard.writeText(previousClipboard);
