@@ -1,20 +1,44 @@
 # TypePaste
 
-TypePaste makes clipboard text appear one character at a time with varied timing and short pauses at punctuation and line breaks. Use it in an editable text file or inside a Jupyter notebook code or Markdown cell in edit mode.
+TypePaste animates clipboard text in VS Code with varied typing speed, short pauses, and optional typos that it backspaces and corrects. Use it for live demos, walkthroughs, or recordings where viewers need time to follow what appears on screen.
 
-- Press **Ctrl+Alt+V** on Windows or Linux, or **⌘+Option+V** on macOS. You can also run **TypePaste: Paste as Human Typing** from the Command Palette.
-- Press **Esc** or click **TypePaste** in the status bar to stop. The text already inserted stays in the editor. Use Undo to remove it.
-- Enable `typepaste.useForNormalPaste` in VS Code settings to animate **Ctrl+V** or **⌘+V** in editable text editors. **TypePaste: Paste Normally** runs VS Code's built-in paste for rich content and ordinary paste.
+## Quick start
 
-Run **TypePaste: Open Settings** from the Command Palette in the window where TypePaste is available. You can also open Settings and search for `@ext:typepaste-local.typepaste`.
+1. Copy some text and put the cursor in an editable text file or a Jupyter code or Markdown cell in edit mode.
+2. Press **Ctrl+Alt+V** on Windows or Linux, or **Cmd+Option+V** on macOS. You can also run **TypePaste: Paste as Human Typing** from the Command Palette.
+3. Press **Esc** or click **TypePaste** in the status bar to stop. The text inserted so far stays in the editor. A single Undo normally removes the animated paste.
 
-- **Characters Per Second** and **Timing Variation** control speed and rhythm.
-- **Typo Rate** defaults to 3% per eligible letter. A nearby key is typed, briefly displayed, and backspaced before the intended letter appears.
-- **Hesitation Rate** defaults to 12% after whitespace and adds a 200–650 ms pause. Set both rates to 0 to turn these effects off.
-- **Instant Paste Threshold** defaults to 1,200 characters. Set it to 0 to always animate.
+If the shortcut conflicts with another extension or your keyboard layout, run the command from the Command Palette or rebind it in **Keyboard Shortcuts**.
 
-## Development
+## Using Ctrl+V for animated paste
 
-Open this folder in VS Code and press **F5** to launch an Extension Development Host with other installed extensions disabled for the session. There are no runtime dependencies or build steps. Run `npm run check` for a syntax check or select **Test TypePaste** in Run and Debug to run the integration tests in a separate VS Code profile. The tests briefly use the system clipboard.
+By default, **Ctrl+V** and **Cmd+V** use VS Code's built-in paste. Enable **TypePaste: Use For Normal Paste** to make that shortcut animate text in editable editors.
 
-To package a local install, run `npx --yes @vscode/vsce package --allow-missing-repository --skip-license`. In VS Code, run **Extensions: Install from VSIX...** and select the generated file.
+With this option enabled, routine pastes take longer. TypePaste inserts clipboard text directly, so VS Code's normal paste providers, rich content handling, and paste-specific formatting can be skipped when the clipboard contains text. That also applies when TypePaste inserts a large clipboard instantly. For images, rich content, or a fast native paste, use **TypePaste: Paste Normally** from the Command Palette. Leave the option off if you want both behaviors available through their own shortcuts.
+
+## Settings
+
+Run **TypePaste: Open Settings** from the Command Palette, or open VS Code Settings and search for `typepaste`.
+
+| Setting | Default | What it controls |
+| --- | --- | --- |
+| `typepaste.useForNormalPaste` | Off | Use TypePaste for Ctrl+V or Cmd+V in editable editors. |
+| `typepaste.charactersPerSecond` | 20 | Base typing speed before variation and pauses. |
+| `typepaste.timingVariation` | 0.45 | Variation in typing speed and regular pauses at whitespace and punctuation. |
+| `typepaste.typoRate` | 3% | Chance of a nearby-key typo on an eligible English letter. Set to 0 to disable corrections. |
+| `typepaste.hesitationRate` | 12% | Chance of an extra 200–650 ms pause after whitespace. Set to 0 to disable hesitations. |
+| `typepaste.instantPasteThreshold` | 1,200 | Clipboard text longer than this threshold is inserted at once. Set to 0 to always animate. |
+
+## Compatibility and limitations
+
+- Requires desktop VS Code 1.90 or newer. TypePaste works in editable text files and in the text editor inside a notebook cell. Terminals, notebook outputs, read-only editors, and web-only VS Code are outside its scope.
+- The animation makes real document edits. Language tools and autosave can see partial text, including a typo before correction. Let the paste finish before saving or running code when intermediate text matters. Use **Esc** to stop before switching tabs or making an unrelated edit.
+- Completed pastes preserve the clipboard's text and indentation, with line endings normalized to the target document. TypePaste uses editor edits to create the effect, so tools that listen for physical keystrokes may behave differently.
+
+## Privacy and support
+
+TypePaste reads clipboard text when you invoke its paste command. The extension makes no network requests, sends no telemetry, and keeps no clipboard history.
+
+Report bugs or request features in [GitHub Issues](https://github.com/TrushalPrevail/TypePaste/issues). Include your VS Code version, operating system, editor type, and steps to reproduce. Use sample text you are comfortable sharing.
+
+

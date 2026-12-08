@@ -22,7 +22,7 @@ function activate(context) {
     new vscode.Disposable(stop),
     vscode.commands.registerCommand('typepaste.cancel', stop),
     vscode.commands.registerCommand('typepaste.openSettings', () =>
-      vscode.commands.executeCommand('workbench.action.openSettings', '@ext:typepaste-local.typepaste')
+      vscode.commands.executeCommand('workbench.action.openSettings', `@ext:${context.extension.id}`)
     ),
     vscode.commands.registerCommand('typepaste.pasteNormally', async () => {
       const running = activeRun;

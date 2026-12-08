@@ -2,18 +2,61 @@
   "name": "typepaste",
   "displayName": "TypePaste",
   "description": "Paste clipboard text with a natural typing rhythm.",
-  "version": "0.2.0",
-  "publisher": "typepaste-local",
-  "engines": { "vscode": "^1.90.0" },
-  "categories": ["Other"],
+  "version": "0.2.1",
+  "publisher": "trushalprevail",
+  "icon": "assets/typepaste-icon.png",
+  "galleryBanner": {
+    "color": "#081332",
+    "theme": "dark"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "paste",
+    "clipboard",
+    "typing",
+    "notebook",
+    "jupyter"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TrushalPrevail/TypePaste.git"
+  },
+  "homepage": "https://github.com/TrushalPrevail/TypePaste",
+  "bugs": {
+    "url": "https://github.com/TrushalPrevail/TypePaste/issues"
+  },
   "main": "./extension.js",
-  "scripts": { "check": "node --check extension.js" },
+  "scripts": {
+    "check": "node --check extension.js"
+  },
   "contributes": {
     "commands": [
-      { "command": "typepaste.paste", "title": "Paste as Human Typing", "category": "TypePaste" },
-      { "command": "typepaste.cancel", "title": "Stop Typing", "category": "TypePaste", "enablement": "typepaste.running" },
-      { "command": "typepaste.pasteNormally", "title": "Paste Normally", "category": "TypePaste" },
-      { "command": "typepaste.openSettings", "title": "Open Settings", "category": "TypePaste" }
+      {
+        "command": "typepaste.paste",
+        "title": "Paste as Human Typing",
+        "category": "TypePaste"
+      },
+      {
+        "command": "typepaste.cancel",
+        "title": "Stop Typing",
+        "category": "TypePaste",
+        "enablement": "typepaste.running"
+      },
+      {
+        "command": "typepaste.pasteNormally",
+        "title": "Paste Normally",
+        "category": "TypePaste"
+      },
+      {
+        "command": "typepaste.openSettings",
+        "title": "Open Settings",
+        "category": "TypePaste"
+      }
     ],
     "keybindings": [
       {
@@ -79,7 +122,9 @@
       }
     },
     "capabilities": {
-      "untrustedWorkspaces": { "supported": true }
+      "untrustedWorkspaces": {
+        "supported": true
+      }
     }
   }
 }
