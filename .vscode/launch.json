@@ -1,0 +1,23 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run TypePaste",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}"]
+    },
+    {
+      "name": "Test TypePaste",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": [
+        "--extensionDevelopmentPath=${workspaceFolder}",
+        "--extensionTestsPath=${workspaceFolder}/test/smoke.js",
+        "--disable-extensions",
+        "--user-data-dir=${workspaceFolder}/.vscode-test/user",
+        "--extensions-dir=${workspaceFolder}/.vscode-test/extensions"
+      ]
+    }
+  ]
+}

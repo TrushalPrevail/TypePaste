@@ -1,0 +1,70 @@
+{
+  "name": "typepaste",
+  "displayName": "TypePaste",
+  "description": "Paste clipboard text with a natural typing rhythm.",
+  "version": "0.1.0",
+  "publisher": "typepaste-local",
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Other"],
+  "main": "./extension.js",
+  "scripts": { "check": "node --check extension.js" },
+  "contributes": {
+    "commands": [
+      { "command": "typepaste.paste", "title": "Paste as Human Typing", "category": "TypePaste" },
+      { "command": "typepaste.cancel", "title": "Stop Typing", "category": "TypePaste", "enablement": "typepaste.running" },
+      { "command": "typepaste.pasteNormally", "title": "Paste Normally", "category": "TypePaste" }
+    ],
+    "keybindings": [
+      {
+        "command": "typepaste.paste",
+        "key": "ctrl+alt+v",
+        "mac": "cmd+alt+v",
+        "when": "editorTextFocus && !editorReadonly"
+      },
+      {
+        "command": "typepaste.paste",
+        "key": "ctrl+v",
+        "mac": "cmd+v",
+        "when": "editorTextFocus && !editorReadonly && config.typepaste.useForNormalPaste"
+      },
+      {
+        "command": "typepaste.cancel",
+        "key": "escape",
+        "when": "editorTextFocus && typepaste.running"
+      }
+    ],
+    "configuration": {
+      "title": "TypePaste",
+      "properties": {
+        "typepaste.useForNormalPaste": {
+          "type": "boolean",
+          "default": false,
+          "description": "Animate the normal paste shortcut in editable text editors."
+        },
+        "typepaste.charactersPerSecond": {
+          "type": "number",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Base typing speed before timing variation and pauses."
+        },
+        "typepaste.timingVariation": {
+          "type": "number",
+          "default": 0.45,
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Amount of timing variation and extra pause after spaces, punctuation, and line breaks. Set to 0 for a steady pace."
+        },
+        "typepaste.instantPasteThreshold": {
+          "type": "integer",
+          "default": 1200,
+          "minimum": 0,
+          "description": "Paste instantly when the clipboard exceeds this many characters. Set to 0 to always animate."
+        }
+      }
+    },
+    "capabilities": {
+      "untrustedWorkspaces": { "supported": true }
+    }
+  }
+}
