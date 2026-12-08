@@ -4,3 +4,10 @@
 .vscode-test/**
 test/**
 *.vsix
+coverage/**
+**/.env
+**/.env.*
+**/.npmrc
+**/*.log
+**/.DS_Store
+**/Thumbs.db
